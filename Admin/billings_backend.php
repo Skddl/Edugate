@@ -108,29 +108,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     </div>";
 
     // Show payment history
-    $payments = $conn->query("SELECT * FROM payments WHERE billing_id = $id ORDER BY payment_date DESC");
-    if ($payments->num_rows > 0) {
+   $payments = $conn->query("
+  SELECT 
+    p.*, 
+    COALESCE(p.payment_mode, b.payment_mode) AS effective_mode 
+  FROM payments p
+  JOIN billings b ON p.billing_id = b.id
+  WHERE p.billing_id = $id 
+  ORDER BY p.payment_date DESC");
+
+  if ($payments->num_rows > 0) {
       echo "
       <h6 class='fw-bold mt-3'>Payment History</h6>
       <table class='table table-sm table-bordered'>
         <thead class='table-light'>
-          <tr><th>#</th><th>Amount</th><th>Method</th><th>Proof</th><th>Date</th></tr>
+          <tr><th>#</th><th>Amount</th><th>Mode</th><th>Proof</th><th>Date</th></tr>
         </thead><tbody>";
       $i = 1;
+      
       while ($p = $payments->fetch_assoc()) {
-        $proof = $p['proof'] 
-          ? "<a href='../uploads/{$p['proof']}' target='_blank' class='btn btn-outline-primary btn-sm'>View</a>" 
-          : "—";
-        echo "
-        <tr>
+  // Safe access: check if 'proof_of_payment' or 'proof' exists
+  $proofFile = $p['proof_of_payment'] ?? ($p['proof'] ?? null);
+
+  $proof = $proofFile
+      ? "<a href='../uploads/proof/" . htmlspecialchars($proofFile) . "' target='_blank' class='btn btn-outline-primary btn-sm'>
+           <i class='bi bi-eye'></i> View
+         </a>"
+      : "<span class='text-muted'>No Proof</span>";
+
+  echo "<tr>
           <td>{$i}</td>
           <td>₱" . number_format($p['amount'], 2) . "</td>
-          <td>{$p['payment_method']}</td>
+          <td>" . htmlspecialchars($p['effective_mode']) . "</td>
           <td>{$proof}</td>
-          <td>{$p['payment_date']}</td>
+          <td>" . htmlspecialchars($p['payment_date']) . "</td>
         </tr>";
-        $i++;
-      }
+  $i++;
+}
+
       echo "</tbody></table>";
     } else {
       echo "<p class='text-muted'>No payment records found.</p>";

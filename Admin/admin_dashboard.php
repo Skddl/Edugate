@@ -346,6 +346,24 @@ $result = $conn->query("SELECT * FROM announcements ORDER BY created_at DESC");
   </div>
 </div>
 
+<!-- ===================== 📄 BILLING DETAILS MODAL ===================== -->
+<div class="modal fade" id="billingDetailsModal" tabindex="-1" aria-labelledby="billingDetailsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header bg-info text-white rounded-top-4">
+        <h5 class="modal-title fw-bold" id="billingDetailsModalLabel">
+          <i class="bi bi-receipt me-2"></i> Billing Details
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4" id="billingDetailsBody">
+        <div class="text-center text-muted py-5">Loading details...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 
 
   <!-- 📄 Document Requests Section -->

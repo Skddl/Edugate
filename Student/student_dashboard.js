@@ -465,6 +465,53 @@ if (paymentAmountInput) {
     if (parseFloat(this.value) > max) this.value = max.toFixed(2);
   });
 }
+
+document.getElementById("paymentForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+
+  const form = this;
+  const formData = new FormData(form);
+
+  fetch(form.action, {
+    method: "POST",
+    body: formData
+  })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        Swal.fire({
+          icon: "success",
+          title: "Payment Submitted!",
+          text: "Your payment has been recorded and is pending cashier verification.",
+          showConfirmButton: false,
+          timer: 10000,
+          toast: true,
+          position: "top-end"
+        });
+
+        const modalEl = document.getElementById("paymentModal");
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+
+        form.reset(); // clear inputs
+      } else {
+        Swal.fire({
+          icon: "error",
+          title: "Submission Failed",
+          text: data.error || "Unable to process payment."
+        });
+      }
+    })
+    .catch(() => {
+      Swal.fire({
+        icon: "error",
+        title: "Request Failed",
+        text: "Unable to reach server. Please try again later."
+      });
+    });
+});
+
+
 });
 
 

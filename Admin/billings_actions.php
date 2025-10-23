@@ -106,46 +106,37 @@ if ($action === 'updateStatus') {
 /* ============================================================
  🧮 ADJUST / PARTIAL PAYMENT CALCULATOR
 ============================================================ */
+// 💸 Adjust payment (Add/Subtract)
 if ($action === 'adjustPayment') {
-    $id = intval($_POST['id']);
-    $amount = floatval($_POST['amount']);
-    $mode = $_POST['mode'] ?? 'add'; // "add" or "subtract"
+  $id = intval($_POST['id']);
+  $type = $_POST['type'];
+  $amount = floatval($_POST['amount']);
 
-    $billing = $conn->query("SELECT total_amount, amount_paid, user_id FROM billings WHERE id = $id")->fetch_assoc();
-    if (!$billing) exit(json_encode(["success" => false, "message" => "Billing not found."]));
-
-    $newPaid = ($mode === 'add')
-        ? $billing['amount_paid'] + $amount
-        : max(0, $billing['amount_paid'] - $amount);
-
-    $newBalance = max(0, $billing['total_amount'] - $newPaid);
-    $newStatus = ($newPaid >= $billing['total_amount'])
-        ? 'Paid'
-        : (($newPaid > 0) ? 'Partial' : 'Pending');
-
-    $stmt = $conn->prepare("UPDATE billings SET amount_paid=?, balance=?, billing_status=? WHERE id=?");
-    $stmt->bind_param("ddsi", $newPaid, $newBalance, $newStatus, $id);
-    $ok = $stmt->execute();
-
-    if ($ok) {
-        // 📨 Notify student
-        $msg = "Your billing was adjusted by the finance office. Current status: $newStatus.";
-        $notif = $conn->prepare("INSERT INTO notifications (user_id, message, type, status, created_at) VALUES (?, ?, 'billing', 'Unread', NOW())");
-        $notif->bind_param("is", $billing['user_id'], $msg);
-        $notif->execute();
-
-        echo json_encode([
-            "success" => true,
-            "message" => "Billing adjusted successfully.",
-            "new_paid" => $newPaid,
-            "new_balance" => $newBalance,
-            "new_status" => $newStatus
-        ]);
-    } else {
-        echo json_encode(["success" => false, "message" => "Failed to adjust billing."]);
-    }
+  $billing = $conn->query("SELECT * FROM billings WHERE id = $id")->fetch_assoc();
+  if (!$billing) {
+    echo json_encode(["success" => false, "message" => "Billing not found."]);
     exit;
+  }
+
+  $newPaid = $billing['amount_paid'];
+  if ($type === 'add') {
+    $newPaid += $amount;
+  } elseif ($type === 'subtract') {
+    $newPaid = max(0, $newPaid - $amount);
+  }
+
+  $balance = max(0, $billing['total_amount'] - $newPaid);
+  $status = ($balance <= 0) ? 'Paid' : 'Partial';
+
+  $conn->query("UPDATE billings SET amount_paid = $newPaid, balance = $balance, billing_status = '$status' WHERE id = $id");
+
+  echo json_encode([
+    "success" => true,
+    "message" => ucfirst($type) . " ₱" . number_format($amount, 2) . " successfully. Balance updated!"
+  ]);
+  exit;
 }
+
 
 /* ============================================================
  ❌ DELETE BILLING

@@ -600,14 +600,18 @@ document.querySelectorAll('.update-enrollment-form').forEach(form => {
   });
 });
 
-  ///admin billings section
+  
+  // Initial load
   loadBillings();
+
+  // Event listeners
   document.getElementById("filterStatus").addEventListener("change", loadBillings);
   document.getElementById("searchInput").addEventListener("input", loadBillings);
   document.getElementById("adjustPaymentForm").addEventListener("submit", submitAdjustPayment);
 });
 
-// ✅ Toast-like alert
+
+// ✅ Toast / Alert
 function showAlert(message, type = "success") {
   const alertBox = document.createElement("div");
   alertBox.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3 shadow-lg`;
@@ -619,7 +623,8 @@ function showAlert(message, type = "success") {
   setTimeout(() => alertBox.remove(), 3000);
 }
 
-// 🧾 Load all billings
+
+// 🧾 Load Billings
 function loadBillings() {
   const status = document.getElementById("filterStatus").value;
   const search = document.getElementById("searchInput").value;
@@ -629,113 +634,37 @@ function loadBillings() {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ action: "loadBillings", status, search }),
   })
-    .then((res) => res.text())
-    .then((html) => (document.getElementById("billingTableContainer").innerHTML = html))
+    .then(res => res.text())
+    .then(html => {
+      document.getElementById("billingTableContainer").innerHTML = html;
+    })
     .catch(() => {
       document.getElementById("billingTableContainer").innerHTML =
         "<div class='text-center text-danger py-5'>⚠️ Failed to load billing data.</div>";
     });
 }
 
-// 📄 View billing details modal
+
+// 📄 View Billing Details
 function viewBillingDetails(id) {
   fetch("billings_backend.php", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ action: "viewBilling", id }),
   })
-    .then((res) => res.text())
-    .then((html) => {
-      document.getElementById("billingDetailsBody").innerHTML = html;
+    .then(res => res.text())
+    .then(html => {
+      const modalBody = document.getElementById("billingDetailsBody");
+      if (!modalBody) return showAlert("Missing billing modal container.", "danger");
+      modalBody.innerHTML = html;
       new bootstrap.Modal(document.getElementById("billingDetailsModal")).show();
     })
     .catch(() => showAlert("Failed to load billing details.", "danger"));
 }
 
-// 💸 Open Adjust/Partial Payment Modal
+
+// 💸 Open Adjust / Partial Payment Modal
 function adjustBilling(id) {
-  fetch("billings_backend.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ action: "getBillingInfo", id }),
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      if (!data.success) return showAlert(data.message, "danger");
-
-      // Populate modal fields
-      document.getElementById("adjustBillingId").value = data.id;
-      document.getElementById("adjustTotal").textContent = parseFloat(data.total_amount).toFixed(2);
-      document.getElementById("adjustPaid").textContent = parseFloat(data.amount_paid).toFixed(2);
-      document.getElementById("adjustBalance").textContent = parseFloat(data.balance).toFixed(2);
-      document.getElementById("adjustAmount").value = "";
-
-      new bootstrap.Modal(document.getElementById("adjustPaymentModal")).show();
-    })
-    .catch(() => showAlert("Failed to load billing info.", "danger"));
-}
-
-// 💾 Submit adjustment (Add/Subtract)
-function submitAdjustPayment(e) {
-  e.preventDefault();
-
-  const id = document.getElementById("adjustBillingId").value;
-  const type = document.getElementById("adjustType").value;
-  const amount = parseFloat(document.getElementById("adjustAmount").value);
-
-  if (isNaN(amount) || amount <= 0) return showAlert("Enter a valid amount!", "danger");
-
-  fetch("billings_actions.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ action: "adjustPayment", id, type, amount }),
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      showAlert(data.message, data.success ? "success" : "danger");
-      loadBillings();
-      bootstrap.Modal.getInstance(document.getElementById("adjustPaymentModal")).hide();
-    })
-    .catch(() => showAlert("Adjustment failed.", "danger"));
-}
-
-// ✅ Mark billing as paid
-function payBilling(id) {
-  if (!confirm("Mark this billing as fully paid?")) return;
-
-  fetch("billings_actions.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ action: "markPaid", id }),
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      showAlert(data.message, data.success ? "success" : "danger");
-      loadBillings();
-    });
-}
-
-// 🗑️ Delete billing
-function deleteBilling(id) {
-  if (!confirm("Are you sure you want to delete this billing?")) return;
-
-  fetch("billings_actions.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ action: "deleteBilling", id }),
-  })
-    .then((res) => res.json())
-    .then((data) => {
-      showAlert(data.message, data.success ? "success" : "danger");
-      loadBillings();
-    });
-}
-
-
-// ===================== 💸 PAYMENT ADJUST CALCULATOR =====================
-
-function adjustBilling(id) {
-  // Fetch the current billing info
   fetch("billings_backend.php", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -743,21 +672,24 @@ function adjustBilling(id) {
   })
     .then(res => res.json())
     .then(data => {
-      if (!data.success) return showAlert("Failed to load billing info.", "danger");
+      if (!data.success) return showAlert(data.message, "danger");
 
       document.getElementById("adjustBillingId").value = id;
       document.getElementById("adjustTotal").textContent = parseFloat(data.total_amount).toLocaleString(undefined, { minimumFractionDigits: 2 });
       document.getElementById("adjustPaid").textContent = parseFloat(data.amount_paid).toLocaleString(undefined, { minimumFractionDigits: 2 });
       document.getElementById("adjustBalance").textContent = parseFloat(data.balance).toLocaleString(undefined, { minimumFractionDigits: 2 });
+      document.getElementById("adjustAmount").value = "";
 
       new bootstrap.Modal(document.getElementById("adjustPaymentModal")).show();
     })
     .catch(() => showAlert("⚠️ Error fetching billing data.", "danger"));
 }
 
-// Handle adjustment form submit
-document.getElementById("adjustPaymentForm").addEventListener("submit", e => {
+
+// 💾 Submit Payment Adjustment
+function submitAdjustPayment(e) {
   e.preventDefault();
+
   const id = document.getElementById("adjustBillingId").value;
   const type = document.getElementById("adjustType").value;
   const amount = parseFloat(document.getElementById("adjustAmount").value);
@@ -776,9 +708,43 @@ document.getElementById("adjustPaymentForm").addEventListener("submit", e => {
       bootstrap.Modal.getInstance(document.getElementById("adjustPaymentModal")).hide();
     })
     .catch(() => showAlert("⚠️ Adjustment failed.", "danger"));
-});
+}
 
-  
+
+// ✅ Mark as Fully Paid
+function payBilling(id) {
+  if (!confirm("Mark this billing as fully paid?")) return;
+
+  fetch("billings_actions.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ action: "markPaid", id }),
+  })
+    .then(res => res.json())
+    .then(data => {
+      showAlert(data.message, data.success ? "success" : "danger");
+      loadBillings();
+    });
+}
+
+
+// 🗑️ Delete Billing
+function deleteBilling(id) {
+  if (!confirm("Are you sure you want to delete this billing?")) return;
+
+  fetch("billings_actions.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ action: "deleteBilling", id }),
+  })
+    .then(res => res.json())
+    .then(data => {
+      showAlert(data.message, data.success ? "success" : "danger");
+      loadBillings();
+    });
+}
+
+
 
 
 
