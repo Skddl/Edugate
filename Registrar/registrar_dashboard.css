@@ -1,0 +1,134 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, system-ui, -apple-system;
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #222;
+}
+
+.sidebar {
+  width: 250px;
+  background: #2c3e50;
+  color: #fff;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.28s ease;
+  z-index: 40;
+  transform: translateX(0); /* visible on desktop by default */
+}
+
+.sidebar.closed {
+  transform: translateX(-100%);
+}
+
+.sidebar h2 {
+  padding: 20px;
+  text-align: center;
+  background: #22313a;
+  font-weight: 600;
+}
+
+.sidebar nav {
+  flex: 1;
+  overflow: auto;
+}
+
+.sidebar a {
+  display: block;
+  padding: 14px 18px;
+  color: inherit;
+  text-decoration: none;
+  border-left: 4px solid transparent;
+  transition: background 0.15s, border-left 0.15s;
+}
+
+.sidebar a:hover {
+  background: #334a57;
+}
+
+.sidebar a.active {
+  background: #183033;
+  border-left-color: #1abc9c;
+}
+
+.toggle-btn {
+  position: fixed;
+  left: 14px;
+  top: 12px;
+  background: #2c3e50;
+  color: #fff;
+  border: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  z-index: 60;
+  cursor: pointer;
+}
+
+.content {
+  margin-left: 250px;
+  padding: 24px;
+  flex: 1;
+  min-height: 100vh;
+  transition: margin-left 0.28s ease;
+}
+
+.sidebar.closed ~ .content {
+  margin-left: 0;
+}
+
+.content h1 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.section {
+  display: none;
+}
+
+.section.active {
+  display: block;
+}
+
+.card {
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(10, 10, 10, 0.06);
+  margin-bottom: 12px;
+}
+
+.muted {
+  color: #555;
+  font-size: 14px;
+}
+
+@media (max-width: 800px) {
+  .sidebar {
+    transform: translateX(-100%);
+  }
+  .sidebar.active {
+    transform: translateX(0);
+  }
+  .content {
+    margin-left: 0;
+    padding-top: 64px;
+  }
+  .toggle-btn {
+    display: block;
+  }
+}
+ #remarksContent {
+    white-space: pre-wrap;   
+    word-wrap: break-word;   
+    overflow-wrap: break-word; 
+  }
