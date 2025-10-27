@@ -446,33 +446,37 @@ if ($action === 'sendReceipt') {
 
     $mail->send();
 
-    // ===== 🔔 Insert Notification =====
+    // Insert notification with required fields
     $notifMsg = "Your official receipt ({$receipt['receipt_code']}) has been emailed to you.";
+    $notifType = 'receipt';
+    $status = 'unread';
+    
     $stmt = $conn->prepare("
-      INSERT INTO notifications (user_id, message, type, status, created_at)
-      VALUES (?, ?, 'receipt', 'Unread', NOW())
+        INSERT INTO notifications 
+        (user_id, message, status, type, created_at) 
+        VALUES (?, ?, ?, ?, NOW())
     ");
-    if ($stmt) {
-      $stmt->bind_param("is", $receipt['user_id'], $notifMsg);
-      if (!$stmt->execute()) {
-        // return partial success + DB error for debugging
-        echo json_encode([
-          "success" => true,
-          "message" => "Receipt emailed but notification failed: " . $stmt->error
-        ]);
-        $stmt->close();
-        exit;
-      }
-      $stmt->close();
-    } else {
-      echo json_encode([
-        "success" => true,
-        "message" => "Receipt emailed but notification prepare failed: " . $conn->error
-      ]);
-      exit;
+    
+    if (!$stmt) {
+        throw new Exception("Failed to prepare notification: " . $conn->error);
     }
+    
+    $stmt->bind_param("isss", 
+        $receipt['user_id'],
+        $notifMsg,
+        $status,
+        $notifType,
+    );
+    
+    if (!$stmt->execute()) {
+        throw new Exception("Failed to save notification: " . $stmt->error);
+    }
+    $stmt->close();
 
-    echo json_encode(["success" => true, "message" => "Receipt successfully sent via email and notification."]);
+    echo json_encode([
+        "success" => true, 
+        "message" => "Receipt sent successfully via email and notification."
+    ]);
 
   } catch (Exception $e) {
     echo json_encode(["success" => false, "message" => "Email failed: " . $mail->ErrorInfo]);

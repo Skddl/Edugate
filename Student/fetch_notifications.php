@@ -3,7 +3,7 @@ include '../db/connection.php';
 session_start();
 
 $user_id = $_SESSION['user_id'] ?? 0;
-$type = $_GET['type'] ?? ''; // 'document' or 'enrollment'
+$type = $_GET['type'] ?? ''; // 'document', 'enrollment', 'receipt'
 
 header('Content-Type: application/json');
 
@@ -12,12 +12,44 @@ if ($user_id <= 0) {
     exit;
 }
 
-// Fetch all notifications for dropdown
-if ($type) {
-    $stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? AND type = ? ORDER BY created_at DESC");
-    $stmt->bind_param("is", $user_id, $type);
+if ($type === 'enrollment') {
+
+    // enrollment + receipt together
+    $stmt = $conn->prepare("
+        SELECT * FROM notifications 
+        WHERE user_id = ?
+        AND (type = 'enrollment' OR type = 'receipt')
+        ORDER BY created_at DESC
+    ");
+    $stmt->bind_param("i", $user_id);
+
+} else if ($type === 'receipt') {
+
+    // receipt only
+    $stmt = $conn->prepare("
+        SELECT * FROM notifications 
+        WHERE user_id = ? AND type = 'receipt'
+        ORDER BY created_at DESC
+    ");
+    $stmt->bind_param("i", $user_id);
+
+} else if ($type === 'document') {
+
+    // documents only
+    $stmt = $conn->prepare("
+        SELECT * FROM notifications 
+        WHERE user_id = ? AND type = 'document'
+        ORDER BY created_at DESC
+    ");
+    $stmt->bind_param("i", $user_id);
+
 } else {
-    $stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC");
+    // fallback — ALL notifications
+    $stmt = $conn->prepare("
+        SELECT * FROM notifications 
+        WHERE user_id = ?
+        ORDER BY created_at DESC
+    ");
     $stmt->bind_param("i", $user_id);
 }
 
@@ -32,7 +64,10 @@ while ($row = $result->fetch_assoc()) {
     $notifications[] = $row;
 }
 
-echo json_encode(['notifications' => $notifications, 'unread_count' => $unread_count]);
+echo json_encode([
+    'notifications' => $notifications,
+    'unread_count' => $unread_count
+]);
 
 $stmt->close();
 $conn->close();

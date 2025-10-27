@@ -3,7 +3,6 @@ session_start();
 include '../db/connection.php';
 include 'billings_function.php';
   
-
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../index.php"); 
     exit;
@@ -28,6 +27,7 @@ if ($user_id) {
 }
 
 
+
 // Fetch full_name from DB
 $sql = "SELECT name FROM users WHERE id = ?";
 $stmt = $conn->prepare($sql);
@@ -47,8 +47,6 @@ if (!isset($_SESSION['welcome_seen_' . $user_id])) {
 
 $user_id = $_SESSION['user_id'] ?? 0;
 $billing = getStudentBilling($conn, $user_id);
-
-
 ?>
 
 <!DOCTYPE html>
@@ -90,12 +88,11 @@ $billing = getStudentBilling($conn, $user_id);
     <div class="d-flex align-items-center gap-3">
 
  <!-- Notification Bell -->
-<div class="dropdown me-2 d-flex gap-2">
-  <!-- 📄 Document Notifications -->
+<!-- 📄 Document Notifications -->
   <div class="dropdown">
     <button class="btn btn-light position-relative" id="docNotifBtn" data-type="document" data-bs-toggle="dropdown" aria-expanded="false">
       <i class="bi bi-file-earmark-text fs-5"></i>
-      <span class="badge bg-danger position-absolute top-0 start-100 translate-middle shadow-sm" id="docNotifCount">0</span>
+      <span class="badge bg-danger position-absolute top-0 start-100 translate-middle shadow-sm" id="docNotifCount">🔘</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end shadow p-2" id="docNotifDropdown" style="width: 320px; max-height: 300px; overflow-y: auto; border-radius: 10px;">
       <li class="dropdown-item text-center text-muted">No document notifications</li>
@@ -106,17 +103,12 @@ $billing = getStudentBilling($conn, $user_id);
   <div class="dropdown">
     <button class="btn btn-light position-relative" id="enrollNotifBtn" data-type="enrollment" data-bs-toggle="dropdown" aria-expanded="false">
       <i class="bi bi-person-badge fs-5"></i>
-      <span class="badge bg-danger position-absolute top-0 start-100 translate-middle shadow-sm" id="enrollNotifCount">0</span>
+      <span class="badge bg-danger position-absolute top-0 start-100 translate-middle shadow-sm" id="enrollNotifCount">🔘</span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end shadow p-2" id="enrollNotifDropdown" style="width: 320px; max-height: 300px; overflow-y: auto; border-radius: 10px;">
       <li class="dropdown-item text-center text-muted">No enrollment notifications</li>
     </ul>
   </div>
-</div>
-
-
-
-
 
 
       <!-- Profile Dropdown (Name only) -->
@@ -136,9 +128,6 @@ $billing = getStudentBilling($conn, $user_id);
     </div>
   </div>
 </header>
-
-
-
 
 <!-- ✅ Sidebar -->
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">

@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const continueBtn = document.getElementById('continueBtn');
   const breadcrumbCurrent = document.getElementById("breadcrumbCurrent");
 
+
   // ===== Welcome overlay =====
   if (welcomeOverlay && welcomeMessage && continueBtn) {
     const fullName = welcomeOverlay.dataset.fullname || "Student";
@@ -218,6 +219,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const notifications = data.notifications;
         const unreadCount = data.unread_count;
 
+        
+
         notifDropdown.innerHTML = '';
 
         if (notifications.length === 0) {
@@ -290,6 +293,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Load on page start
   loadNotifications('document', 'docNotifDropdown', 'docNotifCount');
   loadNotifications('enrollment', 'enrollNotifDropdown', 'enrollNotifCount');
+
 
 // ===== 💳 Billing JS Integration =====
 
