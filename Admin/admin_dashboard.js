@@ -644,9 +644,11 @@ function loadBillings() {
     });
 }
 
-
 // 📄 View Billing Details
 function viewBillingDetails(id) {
+  // keep current billing id so we can reload after save
+  window.currentBillingId = id;
+
   fetch("billings_backend.php", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -656,11 +658,115 @@ function viewBillingDetails(id) {
     .then(html => {
       const modalBody = document.getElementById("billingDetailsBody");
       if (!modalBody) return showAlert("Missing billing modal container.", "danger");
+
       modalBody.innerHTML = html;
+
+      // If the edit modal was injected inside the billing modal, move it to document.body
+      const editModal = document.getElementById('editPaymentModal');
+      if (editModal && editModal.parentElement !== document.body) {
+        document.body.appendChild(editModal);
+      }
+
+      // Ensure edit modal dialog uses a larger width for better UX
+      const dialog = editModal?.querySelector('.modal-dialog');
+      if (dialog && !dialog.classList.contains('modal-lg')) {
+        dialog.classList.add('modal-lg');
+      }
+
       new bootstrap.Modal(document.getElementById("billingDetailsModal")).show();
     })
     .catch(() => showAlert("Failed to load billing details.", "danger"));
 }
+
+// ===== 🎯 Open Edit Modal (vanilla delegated handler) =====
+document.addEventListener('click', function (e) {
+  const btn = e.target.closest('.editPaymentBtn');
+  if (!btn) return;
+
+  const id = btn.dataset.id;
+  const amount = btn.dataset.amount ?? '';
+  const date = btn.dataset.date ?? '';
+
+  if (!id) {
+    console.error('Missing payment ID in button');
+    alert('Error: Missing payment data.');
+    return;
+  }
+
+  const inpId = document.getElementById('editPaymentId');
+  const inpAmount = document.getElementById('editPaymentAmount');
+  const inpDate = document.getElementById('editPaymentDate');
+  if (inpId) inpId.value = id;
+  if (inpAmount) inpAmount.value = amount;
+  if (inpDate) inpDate.value = date;
+
+  const modalEl = document.getElementById('editPaymentModal');
+  if (!modalEl) {
+    alert('Edit payment modal not found in DOM. Ensure viewBilling returns the modal markup with IDs: editPaymentModal, editPaymentId, editPaymentAmount, editPaymentDate.');
+    return;
+  }
+
+  // target the visible billing details modal (if present)
+  const billingModal = document.getElementById('billingDetailsModal');
+
+  // handlers to add/remove blur
+  const addBlur = () => billingModal?.querySelector('.modal-content')?.classList.add('modal-blur');
+  const removeBlur = () => billingModal?.querySelector('.modal-content')?.classList.remove('modal-blur');
+
+  // attach listeners only once to avoid duplicates
+  if (!modalEl.__blurHandlersAttached) {
+    modalEl.addEventListener('shown.bs.modal', addBlur);
+    modalEl.addEventListener('hidden.bs.modal', removeBlur);
+    modalEl.__blurHandlersAttached = true;
+  }
+
+  // show edit modal
+  const modalInstance = new bootstrap.Modal(modalEl);
+  modalInstance.show();
+});
+
+// ===== 💾 Save Payment Changes (fetch to billings_actions.php) =====
+document.addEventListener('click', function (e) {
+  const saveBtn = e.target.closest('#savePaymentChangesBtn');
+  if (!saveBtn) return;
+
+  const pid = document.getElementById('editPaymentId')?.value;
+  const amount = document.getElementById('editPaymentAmount')?.value;
+  const date = document.getElementById('editPaymentDate')?.value;
+
+  if (!amount || !date) {
+    alert('Please fill in all fields.');
+    return;
+  }
+
+  fetch('billings_actions.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      action: 'updatePayment',
+      payment_id: pid,
+      amount: amount,
+      payment_date: date
+    })
+  })
+  .then(res => res.json())
+  .then(res => {
+    showAlert(res.message, res.success ? 'success' : 'danger');
+    if (res.success) {
+      const modalEl = document.getElementById('editPaymentModal');
+      const inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+      inst.hide();
+
+      if (window.currentBillingId) viewBillingDetails(window.currentBillingId);
+      else loadBillings();
+    }
+  })
+  .catch(err => {
+    console.error('Update Error:', err);
+    showAlert('Unexpected error updating payment.', 'danger');
+  });
+});
+
 
 
 // 💸 Open Adjust / Partial Payment Modal
@@ -728,21 +834,85 @@ function payBilling(id) {
 }
 
 
-// 🗑️ Delete Billing
-function deleteBilling(id) {
-  if (!confirm("Are you sure you want to delete this billing?")) return;
+// 🖨️ Print Receipt
+function printReceipt(billingId) {
+  Swal.fire({
+    title: 'Generate Receipt?',
+    text: "This will create or open the official receipt for this billing.",
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Proceed'
+  }).then((result) => {
+    if (!result.isConfirmed) return;
 
-  fetch("billings_actions.php", {
+   fetch("billings_actions.php", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ action: "deleteBilling", id }),
+    body: new URLSearchParams({ action: "printReceipt", billing_id: billingId })
   })
-    .then(res => res.json())
-    .then(data => {
-      showAlert(data.message, data.success ? "success" : "danger");
-      loadBillings();
-    });
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      Swal.fire({
+        title: "Receipt Ready!",
+        text: data.message,
+        icon: "success",
+        confirmButtonText: "View Receipt"
+      }).then(() => {
+        window.open(data.file_url, "_blank");
+      });
+    } else {
+      Swal.fire("Error", data.message, "error");
+    }
+  })
+  .catch(() => Swal.fire("Error", "Failed to generate receipt.", "error"));
+  });
 }
+
+// 📧 Send Receipt via Email
+function sendReceipt(billingId) {
+  if (!confirm("Send this student's receipt via email and notification?")) return;
+
+  // find invoking button (best-effort)
+  const btn = document.querySelector(`[onclick="sendReceipt(${billingId})"]`) || null;
+  const originalHTML = btn?.innerHTML;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Sending...';
+  }
+
+  fetch('billings_actions.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ action: 'sendReceipt', billing_id: billingId })
+  })
+  .then(res => res.text())
+  .then(text => {
+    // Try parse JSON, but show raw text in console if not JSON
+    try {
+      const data = JSON.parse(text);
+      showAlert(data.message || 'Completed', data.success ? 'success' : 'danger');
+      console.log('sendReceipt response JSON:', data);
+    } catch (err) {
+      console.error('sendReceipt: response not JSON — raw response below', text);
+      showAlert('Unexpected server response. Check console Network/Response for details.', 'danger');
+    }
+  })
+  .catch(err => {
+    console.error('Send Receipt Error:', err);
+    showAlert('Unexpected error sending receipt.', 'danger');
+  })
+  .finally(() => {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+    }
+  });
+}
+
+
+
 
 
 

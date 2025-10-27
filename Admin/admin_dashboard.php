@@ -364,8 +364,6 @@ $result = $conn->query("SELECT * FROM announcements ORDER BY created_at DESC");
 </div>
 
 
-
-
   <!-- 📄 Document Requests Section -->
 <section id="documents" class="section">
   <div class="card shadow-sm">

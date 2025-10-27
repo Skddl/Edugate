@@ -72,12 +72,13 @@
                 <div class="landingPageTexts">
                     <h1 class="h1">Madre Giuditta Martelli</h1>
                     <p class="p secondaryText">
-                        How Research Funding Solves Real-World Problems
+                        Parochial Handmaids of the Holy Spirit
                     </p>
                 </div>
-                <div class="buttonContainer" id="preregBtn">
-                    <a href="EDUGATEEE/prereg/pre_reg.php" class="button text-white">Pre-Register</a>
-                </div>
+                <a href="EDUGATEEE/prereg/pre_reg.php" id="preregBtn">
+                Pre-Register
+                </a>
+
             </div>
             </div>
 
@@ -88,11 +89,9 @@
             <div class="aboutUsSectionTexts">
                 <h2 class="h2 aboutUs-h2">About Us</h2>
                 <p class="p">
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore
-                    et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut
-                    aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse
-                    cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-                    culpa qui officia deserunt mollit anim id est laborum.
+                    Madre Giuditta Martelli School is committed 
+                    to academic excellence and values-driven education. 
+                    Our mission is to nurture lifelong learners and responsible citizens.
                 </p>
             </div>
             <div class="vision-mission-container">
@@ -266,9 +265,9 @@
                 <div class="col-md-4 mb-4">
                     <h5>Contact Us</h5>
                     <p>
-                        Silang, Cavite, Philippines<br>
-                        Phone: +63 912 345 6789<br>
-                        Email: info@mgmschool.edu.ph
+                        KM51 Aguinaldo Highway, Lalaan II, Silang, Cavite, Philippines<br>
+                        Phone: 046-6868-259<br>
+                        Email: phhs_mgms@yahoo.com
                     </p>
                     
                 </div>
